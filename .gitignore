@@ -1,0 +1,32 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# uv
+.uv-cache/
+
+# SkillForge runtime artifacts
+.cache/skillforge/
+evals/**/iteration-*/
+!evals/**/iteration-*/.gitkeep
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.vscode/settings.json
+*.swp
+
+temp/
+.playwright-mcp/
+.cache/

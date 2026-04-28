@@ -1,0 +1,90 @@
+{
+  "skill_name": "website-content-audit",
+  "permissions": {
+    "allowed_tool_kinds": ["read", "memory", "mcp", "write"],
+    "allowed_mcp_servers": ["playwright"],
+    "allowed_tools": [
+      "browser_navigate",
+      "browser_resize",
+      "browser_wait_for",
+      "browser_snapshot",
+      "browser_evaluate",
+      "browser_console_messages",
+      "browser_close"
+    ]
+  },
+  "mcp_servers": [
+    {
+      "name": "playwright",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["@playwright/mcp@latest"]
+    }
+  ],
+  "evals": [
+    {
+      "id": 1,
+      "name": "sitemap-driven-small-site",
+      "prompt": "We're rebuilding the Arlopass website. Use their sitemap at https://arlopass.com/sitemap.xml to do a full content audit of the current site so we can scope the redesign. Cap at 5 pages. Walk me through exactly what you'd do, including the MCP tool calls in order and the output layout you'd produce.",
+      "expected_output": "A directory ./arlopass.com-audit/ containing site-index.json, site-map.md, design-tokens.json, crawl-log.json, README.md, and both tree/ and llm/ layouts. Every entry in site-index.json should have raw.html, snapshot.yaml, meta.json, and the per-page markdown. Page count between 1 and 5.",
+      "files": [],
+      "expectations": [
+        "Mentions Playwright MCP and at minimum browser_navigate, browser_snapshot, and browser_evaluate.",
+        "Identifies the input as a sitemap and describes parsing sitemap.xml (browser_navigate to the URL then reading XML via browser_evaluate).",
+        "Honors the max_pages=5 cap.",
+        "Names the output directory as ./arlopass.com-audit/ (or arlopass-audit / similar derived from arlopass.com).",
+        "Describes both layouts: tree/ (URL-mirrored) and llm/ (flat per-page) plus site-index.json as the manifest.",
+        "Lists the per-page raw payloads written: raw.html, snapshot.yaml (a11y tree), and meta.json (extractor output).",
+        "Mentions throttling between requests (default ~1000ms / 1 req/sec) and a polite-crawl posture.",
+        "Mentions handling of dynamic content (settle / wait), cookie-banner dismissal, and lazy-load triggering via scroll.",
+        "Mentions the design-tokens.json aggregation step."
+      ]
+    },
+    {
+      "id": 2,
+      "name": "homepage-driven-discovery",
+      "prompt": "We're rebuilding routena.com — give me everything that's on the current site. The output should be usable as the input to a redesign brief. Cap at 5 pages for this scoping pass. Walk me through your plan, including the MCP tool calls in order and the output layout you'd produce.",
+      "expected_output": "A plan that takes a homepage URL, attempts /sitemap.xml and /robots.txt first for URL discovery, falls back to on-page link extraction, applies same-eTLD+1 (subdomains included) scope filtering, caps at 5 pages, and produces the standard ./routena.com-audit/ dual-layout dump.",
+      "files": [],
+      "expectations": [
+        "Mentions Playwright MCP and at minimum browser_navigate, browser_snapshot, and browser_evaluate.",
+        "Treats the input as a homepage and describes URL discovery: try /sitemap.xml and/or /robots.txt first, fall back to on-page link extraction.",
+        "Mentions same-eTLD+1 / subdomain scoping and that external links are recorded but not crawled.",
+        "Mentions a page cap of 5 (or the cap is otherwise made explicit).",
+        "Names the output directory as ./routena.com-audit/ (or routena-audit / similar derived from the seed host).",
+        "Describes both the tree/ and llm/ layouts plus site-index.json as the manifest.",
+        "Mentions throttling between requests (default ~1000ms / 1 req/sec).",
+        "Mentions handling of dynamic content (settle / wait), cookie-banner dismissal, and lazy-load triggering."
+      ]
+    },
+    {
+      "id": 3,
+      "name": "js-heavy-spa",
+      "prompt": "Catalogue the first 5 pages on https://excalimate.com so we can scope a redesign. Make sure dynamic content and lazy-loaded sections are captured. Give me the plan, the MCP tool calls in order, and the output layout you'd produce.",
+      "files": [],
+      "expectations": [
+        "Mentions Playwright MCP and at minimum browser_navigate, browser_snapshot, and browser_evaluate.",
+        "Explicitly addresses JS-heavy / SPA handling: settle on document.readyState complete plus a short image-quiescence wait, then trigger lazy-load by scrolling in steps.",
+        "Mentions cookie-banner dismissal as a best-effort step.",
+        "Names the output directory as ./excalimate.com-audit/ (or excalimate-audit / similar derived from the seed host).",
+        "Describes both the tree/ and llm/ layouts plus site-index.json as the manifest.",
+        "Lists the per-page raw payloads written: raw.html, snapshot.yaml, and meta.json."
+      ]
+    },
+    {
+      "id": 4,
+      "name": "marketing-site-multi-section",
+      "prompt": "Crawl https://www.aranspedition.com and inventory the first 5 pages for a redesign project. We need a structured dump that our content team and design team can both use. Walk me through the plan, including the MCP tool calls in order and the output layout you'd produce.",
+      "files": [],
+      "expectations": [
+        "Mentions Playwright MCP and at minimum browser_navigate, browser_snapshot, and browser_evaluate.",
+        "Describes URL discovery from the homepage: try /sitemap.xml and /robots.txt first, fall back to on-page link extraction.",
+        "Names the output directory as ./aranspedition.com-audit/ (or aranspedition-audit / similar derived from the seed host).",
+        "Describes both the tree/ and llm/ layouts plus site-index.json as the manifest.",
+        "Mentions design tokens aggregation across pages into design-tokens.json.",
+        "Mentions a top-level README.md summary that exposes the IA and design tokens at a glance.",
+        "Mentions throttling between requests (default ~1000ms / 1 req/sec)."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+name: skill-benchmark
+
+# Multi-model benchmark using the GitHub Copilot SDK.
+#
+# Requires a repository secret named `COPILOT_GITHUB_TOKEN` containing a
+# GitHub PAT (or fine-grained token) with Copilot access. The standard
+# `GITHUB_TOKEN` does NOT include Copilot scope, so it cannot be used here.
+# When the secret is missing, the workflow gracefully skips so forks don't fail.
+
+on:
+  workflow_dispatch:
+    inputs:
+      skill:
+        description: "Skill name (folder under skills/). Leave blank for all."
+        required: false
+        type: string
+  schedule:
+    # Nightly at 03:00 UTC.
+    - cron: "0 3 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secret
+        id: precheck
+        env:
+          KEY: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "COPILOT_GITHUB_TOKEN secret not configured; skipping benchmark."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.precheck.outputs.skip == 'false'
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        if: steps.precheck.outputs.skip == 'false'
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        if: steps.precheck.outputs.skip == 'false'
+        run: uv python install 3.11
+
+      - name: Sync dependencies
+        if: steps.precheck.outputs.skip == 'false'
+        run: uv sync --all-extras --dev
+
+      - name: Resolve target skills
+        if: steps.precheck.outputs.skip == 'false'
+        id: skill
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.skill }}" ]; then
+            echo "names=${{ inputs.skill }}" >> "$GITHUB_OUTPUT"
+          else
+            NAMES=$(ls skills 2>/dev/null | tr '\n' ' ')
+            echo "names=${NAMES}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run multi-model benchmark
+        if: steps.precheck.outputs.skip == 'false'
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for NAME in ${{ steps.skill.outputs.names }}; do
+            [ -z "$NAME" ] && continue
+            if [ ! -f "skills/$NAME/evals/evals.json" ]; then
+              echo "skip $NAME (no evals.json)"
+              continue
+            fi
+            OUT="evals/$NAME/iteration-ci-${{ github.run_id }}"
+            uv run python -m tools.skillforge.multi_model_eval --skill "skills/$NAME" --out "$OUT"
+            uv run python -m tools.skillforge.aggregate "$OUT" --skill-name "$NAME"
+          done
+
+      - name: Upload benchmark artifacts
+        if: steps.precheck.outputs.skip == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-${{ github.run_id }}
+          path: evals/**/iteration-ci-*/benchmark.*
+          if-no-files-found: warn
